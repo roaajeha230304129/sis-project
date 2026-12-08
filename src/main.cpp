@@ -2,7 +2,7 @@
 #include <cstdlib>
 
 int main() {
-    std::cout << "SIS application is running (Week 2 skeleton)" << std::endl;
+    std::cout << "SIS application is running " << std::endl;
 
     const char* host = std::getenv("POSTGRES_HOST");
     if (host) {
