@@ -1,4 +1,8 @@
 build/
 .env
 *.o
+*.a
+*.so
+*.log
 .vscode/
+.DS_Store
