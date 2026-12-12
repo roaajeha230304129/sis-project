@@ -1,71 +1,97 @@
 # User Manual — Student Information System (SIS)
 
 ## 1. Overview
-The Student Information System (SIS) is a command-line (CLI) C++ application backed by PostgreSQL and orchestrated with Docker and Bash scripts.
+The Student Information System is a C++17 command-line application backed by PostgreSQL. It supports student record creation, listing, updating, and deletion.
 
-## 2. Orchestration Scripts
-Run all scripts from the root directory of the repository:
+Each record contains:
+- Student ID
+- Name
+- Surname
+- Department
+- Email address
 
-* **Start System & Build Image:**
-  ```bash
-  ./scripts/start.sh
-  ```
-* **Check System Status (Containers, Network, Volume, Image):**
-  ```bash
-  ./scripts/status.sh
-  ```
-* **Stop Containers & Network (Preserves Database Volume):**
-  ```bash
-  ./scripts/stop.sh
-  ```
-* **Full Reset (Removes Containers, Network, and Volume):**
-  ```bash
-  ./scripts/reset.sh
-  ```
-* **Push Application Image to Docker Hub:**
-  ```bash
-  ./scripts/push.sh
-  ```
+## 2. Start and Manage the System
+Run these commands from the repository root.
 
-## 3. CLI Usage & CRUD Operations
-You can execute CRUD operations inside the Docker network using the built application container:
+Start the database and application containers:
+```bash
+./scripts/start.sh
+```
+
+Check container, network, volume, and image status:
+```bash
+./scripts/status.sh
+```
+
+Stop the containers and remove the network while preserving database data:
+```bash
+./scripts/stop.sh
+```
+
+Remove containers, network, and database volume after explicit confirmation:
+```bash
+./scripts/reset.sh
+```
+
+**Warning:** Reset permanently deletes all student records stored in the named volume.
+
+Publish the `latest` and `v1.0` Docker Hub tags:
+```bash
+./scripts/push.sh
+```
+
+## 3. Run the CLI
+The application container remains running after startup. Use `docker exec` to run SIS commands.
+
+Display command help:
+```bash
+docker exec sis-app ./build/sis --help
+```
 
 ### Add a Student
 ```bash
-docker run --rm --network sis-network --env-file .env roaajeha230304129/sis-project-app:latest \
-  ./build/sis add --id 1001 --name Ali --surname Yilmaz --dept CSE --email ali@school.edu
+docker exec sis-app ./build/sis add \
+  --id 1001 \
+  --name Alex \
+  --surname Morgan \
+  --dept CSE \
+  --email alex.morgan@example.edu
 ```
 
-### List All Students
+### List Students
 ```bash
-docker run --rm --network sis-network --env-file .env roaajeha230304129/sis-project-app:latest \
-  ./build/sis list
+docker exec sis-app ./build/sis list
 ```
 
 ### Update a Student
+Only the fields supplied in the command are updated:
 ```bash
-docker run --rm --network sis-network --env-file .env roaajeha230304129/sis-project-app:latest \
-  ./build/sis update --id 1001 --email ali.yilmaz@school.edu
+docker exec sis-app ./build/sis update \
+  --id 1001 \
+  --email alex.updated@example.edu
 ```
 
 ### Delete a Student
 ```bash
-docker run --rm --network sis-network --env-file .env roaajeha230304129/sis-project-app:latest \
-  ./build/sis delete --id 1001
+docker exec sis-app ./build/sis delete --id 1001
 ```
 
-## 4. Input Validation & Error Handling
-* **Student ID:** Must be a positive integer and unique in the database.
-* **Email:** Must follow a valid email format (`user@domain.com`) and be unique.
-* **Required Fields:** `id`, `name`, `surname`, `department`, and `email` cannot be empty during insertion.
-* **Transactions:** All database modifications use `libpqxx` transactions (`commit`/`rollback`) to ensure data integrity.
+## 4. Input Validation and Error Handling
+- Student IDs must be positive integers and unique.
+- Names, surnames, and departments must contain between 1 and 100 characters.
+- Email addresses must pass format validation, be no longer than 254 characters, and be unique.
+- Add operations require all student fields.
+- Update operations require an ID and at least one field to update.
+- Invalid input and database errors are reported to standard error.
+- Database write operations use transactions and commit only after successful execution.
 
-## 5. Running Tests
-* **Unit Tests:**
-  ```bash
-  ctest --test-dir build --output-on-failure
-  ```
-* **Integration Tests:**
-  ```bash
-  ./tests/integration_tests.sh
-  ```
+## 5. Testing
+Run unit tests after building the project:
+```bash
+ctest --test-dir build --output-on-failure
+```
+
+Run integration tests after starting the Docker services:
+```bash
+./tests/integration_tests.sh
+```

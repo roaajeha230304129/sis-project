@@ -1,82 +1,167 @@
 # Student Information System (SIS)
 
-## Student
-* **Name:** Roaa Jeha
-* **Student ID:** 230304129
+## Student Information
+- **Name:** Roaa Jeha
+- **Student ID:** 230304129
 
-## Links
-* **GitHub:** https://github.com/roaajeha230304129/sis-project
-* **Docker Hub:** https://hub.docker.com/r/roaajeha230304129/sis-project-app
-
+## Project Links
+- **GitHub:** https://github.com/roaajeha230304129/sis-project
+- **Docker Hub:** https://hub.docker.com/r/roaajeha230304129/sis-project-app
 
 ## Project Overview
-This project is a containerized Student Information System (SIS) built with C++ and PostgreSQL, automated using Bash orchestration scripts and Docker.
+The Student Information System (SIS) is a command-line application written in C++17. It stores student records in PostgreSQL and uses Docker containers, Bash orchestration scripts, and GitHub Actions for deployment and automation.
 
-## Technologies Used
-* **Language:** C++ (C++17), CMake
-* **Database:** PostgreSQL 16 (Alpine)
-* **Containerization:** Docker
-* **Automation & Linting:** Bash, ShellCheck
+Each student record contains an ID, name, surname, department, and email address. The application supports adding, listing, updating, and deleting student records.
+
+## Features
+- Create, read, update, and delete student records.
+- PostgreSQL integration through `libpqxx` and parameterized SQL queries.
+- Transaction handling for database modifications.
+- Input validation for IDs, text fields, and email addresses.
+- Exception handling and application logging.
+- Dockerized application and PostgreSQL services on a custom bridge network.
+- Persistent database storage through a named Docker volume.
+- Bash scripts for starting, stopping, checking, resetting, and publishing the system.
+- Unit tests, integration tests, and GitHub Actions CI.
+
+## Technologies
+- C++17
+- PostgreSQL 16
+- libpqxx
+- CMake
+- Docker
+- Bash and ShellCheck
+- GitHub Actions
 
 ## Project Structure
 ```text
 sis-project/
-├── Dockerfile
+├── .github/workflows/ci.yml
+├── include/
+│   ├── database.hpp
+│   ├── student.hpp
+│   └── validation.hpp
+├── scripts/
+│   ├── start.sh
+│   ├── stop.sh
+│   ├── reset.sh
+│   ├── status.sh
+│   └── push.sh
+├── src/
+│   ├── database.cpp
+│   └── main.cpp
+├── tests/
+│   ├── integration_tests.sh
+│   └── unit_tests.cpp
 ├── .dockerignore
 ├── .env.example
+├── .gitignore
 ├── CMakeLists.txt
-├── README.md
-├── src/
-│   └── main.cpp
-└── scripts/
-    ├── start.sh
-    ├── stop.sh
-    ├── reset.sh
-    ├── status.sh
-    └── push.sh
+├── Dockerfile
+├── INSTALL.md
+├── MANUAL.md
+└── README.md
 ```
 
 ## Docker Architecture
-The system runs two isolated containers (`sis-postgres` and `sis-app`) connected via a custom bridge network (`sis-network`). Persistent database storage is maintained through a Docker named volume (`sis-data`).
+The application uses two containers connected to a private user-defined bridge network:
+- `sis-postgres`: PostgreSQL database container.
+- `sis-app`: C++ application container.
 
-## Environment Configuration
-Copy the example environment file and configure your credentials before running the project:
+The PostgreSQL data directory is mounted to the named volume `sis-data`, so database records persist when containers are stopped or removed. The `start.sh` script creates the network and volume when they do not already exist and waits for PostgreSQL readiness before starting the application container.
+
+## Installation and Configuration
+See [INSTALL.md](INSTALL.md) for prerequisites and setup instructions.
+
+Copy the example environment file and set a strong local database password:
 ```bash
 cp .env.example .env
 ```
 
-## Installation
-1. Clone the repository:
-   ```bash
-   git clone https://github.com
-   cd sis-project
-   ```
-2. Grant execution permissions to the scripts:
-   ```bash
-   chmod +x scripts/*.sh
-   ```
+Do not commit `.env`. The repository includes `.env.example` as a safe configuration template.
 
-## How to Run
-Start the database, build the C++ image, and run the application using the main orchestration script:
+## Starting the System
 ```bash
+chmod +x scripts/*.sh tests/*.sh
 ./scripts/start.sh
 ```
 
+Check the container, network, volume, and image status:
+```bash
+./scripts/status.sh
+```
+
+## Command-Line Usage
+Run commands inside the running application container with `docker exec`.
+
+Show help:
+```bash
+docker exec sis-app ./build/sis --help
+```
+
+Add a student:
+```bash
+docker exec sis-app ./build/sis add \
+  --id 1001 --name Alex --surname Morgan \
+  --dept CSE --email alex.morgan@example.edu
+```
+
+List students:
+```bash
+docker exec sis-app ./build/sis list
+```
+
+Update a student:
+```bash
+docker exec sis-app ./build/sis update \
+  --id 1001 --email alex.updated@example.edu
+```
+
+Delete a student:
+```bash
+docker exec sis-app ./build/sis delete --id 1001
+```
+
 ## Bash Scripts
-* `scripts/start.sh`: Creates network/volume, starts PostgreSQL, waits for readiness, builds the C++ image, and runs the app.
-* `scripts/stop.sh`: Stops and removes containers and the network while preserving database volume data.
-* `scripts/reset.sh`: Removes all containers, network, and the persistent volume for a clean reset.
-* `scripts/status.sh`: Displays the current status of containers, network, volume, and images.
-* `scripts/push.sh`: Pushes the built application image to Docker Hub.
+| Script | Purpose |
+|---|---|
+| `scripts/start.sh` | Creates the network and volume if needed, starts PostgreSQL, waits for readiness, builds the image, and starts the application container. |
+| `scripts/stop.sh` | Removes the application and PostgreSQL containers and the network while preserving the database volume. |
+| `scripts/reset.sh` | Removes containers, network, and database volume after explicit confirmation. This permanently deletes stored database data. |
+| `scripts/status.sh` | Displays container, network, volume, and image status. |
+| `scripts/push.sh` | Tags and pushes both `latest` and `v1.0` images to Docker Hub. |
 
-## Docker Hub Image
-* **Repository URL:** https://hub.docker.com/r/roaajeha230304129/sis-project-app
+## Testing
+Build and run unit tests on a machine with the C++ dependencies installed:
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
 
-* **Pull Command:**
+For Docker-based integration tests, first configure `.env`, then start PostgreSQL and build the application image:
+```bash
+./scripts/start.sh
+./tests/integration_tests.sh
+```
+
+The integration test script uses the configured `APP_IMAGE` and `NETWORK_NAME` values in `.env`. GitHub Actions runs integration tests directly against its PostgreSQL service.
+
+## Docker Hub
+- **Repository:** https://hub.docker.com/r/roaajeha230304129/sis-project-app
+- **Pull latest:**
   ```bash
   docker pull roaajeha230304129/sis-project-app:latest
   ```
+- **Pull v1.0:**
+  ```bash
+  docker pull roaajeha230304129/sis-project-app:v1.0
+  ```
 
-## Current Features and Limitations
-* **Current Features:** Full idempotent Docker orchestration, persistent PostgreSQL storage, automated readiness checks, and a containerized C++ application skeleton.
-* **Limitations:** The C++ application currently validates environment configuration and serves as a startup skeleton; full CRUD database operations are planned for upcoming milestones.
+After authenticating with Docker Hub and building the image, publish both tags with:
+```bash
+./scripts/push.sh
+```
+
+## Continuous Integration
+The GitHub Actions workflow runs ShellCheck, configures and builds the C++ project, runs unit and PostgreSQL-backed integration tests, and builds the Docker image on pushes to `main`, `develop`, and feature branches and on pull requests targeting `main` or `develop`.

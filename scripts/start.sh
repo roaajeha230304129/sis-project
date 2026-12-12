@@ -3,39 +3,32 @@ set -Eeuo pipefail
 
 cd "$(dirname "$0")/.."
 
-if [[ -f .env ]]; then
-  set -a
-  # shellcheck disable=SC1091
-  source .env
-  set +a
-else
-  echo "Error: .env file not found. Copy .env.example to .env." >&2
+if [[ ! -f .env ]]; then
+  echo "Error: .env file not found. Copy .env.example to .env and configure it." >&2
   exit 1
 fi
+
+set -a
+# shellcheck disable=SC1091
+source .env
+set +a
 
 NETWORK_NAME=${NETWORK_NAME:-sis-network}
 VOLUME_NAME=${VOLUME_NAME:-sis-data}
 POSTGRES_CONTAINER=${POSTGRES_CONTAINER:-sis-postgres}
 APP_CONTAINER=${APP_CONTAINER:-sis-app}
 APP_IMAGE=${APP_IMAGE:-sis-project-app:latest}
+POSTGRES_HOST=${POSTGRES_HOST:-$POSTGRES_CONTAINER}
+POSTGRES_PORT=${POSTGRES_PORT:-5432}
 
 : "${POSTGRES_USER:?POSTGRES_USER is required}"
 : "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}"
 : "${POSTGRES_DB:?POSTGRES_DB is required}"
 
-POSTGRES_HOST=${POSTGRES_HOST:-$POSTGRES_CONTAINER}
-POSTGRES_PORT=${POSTGRES_PORT:-5432}
-
-cleanup() {
-  docker rm -f "$APP_CONTAINER" >/dev/null 2>&1 || true
-}
-
 on_error() {
   echo "Error: start.sh failed at line $1." >&2
 }
-
-trap cleanup EXIT
-trap 'on_error $LINENO' ERR
+trap 'on_error "$LINENO"' ERR
 
 echo "[1/6] Checking Docker network..."
 if ! docker network inspect "$NETWORK_NAME" >/dev/null 2>&1; then
@@ -49,7 +42,6 @@ fi
 
 echo "[3/6] Checking PostgreSQL container..."
 if docker container inspect "$POSTGRES_CONTAINER" >/dev/null 2>&1; then
-  echo "PostgreSQL container already exists."
   if [[ "$(docker inspect -f '{{.State.Running}}' "$POSTGRES_CONTAINER")" != "true" ]]; then
     docker start "$POSTGRES_CONTAINER" >/dev/null
   fi
@@ -86,9 +78,12 @@ echo "PostgreSQL is ready."
 echo "[5/6] Building application image..."
 docker build -t "$APP_IMAGE" .
 
-echo "[6/6] Running C++ application..."
-docker rm -f "$APP_CONTAINER" >/dev/null 2>&1 || true
-docker run --rm \
+echo "[6/6] Starting application container..."
+if docker container inspect "$APP_CONTAINER" >/dev/null 2>&1; then
+  docker rm -f "$APP_CONTAINER" >/dev/null
+fi
+
+docker run -d \
   --name "$APP_CONTAINER" \
   --network "$NETWORK_NAME" \
   -e POSTGRES_HOST="$POSTGRES_HOST" \
@@ -96,6 +91,6 @@ docker run --rm \
   -e POSTGRES_USER="$POSTGRES_USER" \
   -e POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
   -e POSTGRES_DB="$POSTGRES_DB" \
-  "$APP_IMAGE"
+  "$APP_IMAGE" sleep infinity >/dev/null
 
-echo "Application finished."
+echo "SIS is ready. Use: docker exec $APP_CONTAINER ./build/sis --help"
