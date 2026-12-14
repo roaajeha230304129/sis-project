@@ -165,3 +165,6 @@ After authenticating with Docker Hub and building the image, publish both tags w
 
 ## Continuous Integration
 The GitHub Actions workflow runs ShellCheck, configures and builds the C++ project, runs unit and PostgreSQL-backed integration tests, and builds the Docker image on pushes to `main`, `develop`, and feature branches and on pull requests targeting `main` or `develop`.
+
+## Security Note
+Never commit the `.env` file containing production database credentials.
