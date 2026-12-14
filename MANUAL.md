@@ -101,3 +101,6 @@ The CLI returns `0` on success and non-zero values on validation or database err
 
 ### Checking Logs
 Use `docker logs sis-postgres` to inspect PostgreSQL startup logs.
+
+## Input Constraints
+Student ID must be a positive integer and email must follow standard `user@domain` format.
