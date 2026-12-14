@@ -6,3 +6,7 @@ build/
 *.log
 .vscode/
 .DS_Store
+
+# IDE and local logs
+.vscode/
+*.log
