@@ -6,3 +6,6 @@ build/
 *.a
 *.so
 *.log
+
+*.md
+.git
