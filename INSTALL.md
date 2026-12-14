@@ -83,3 +83,6 @@ Ensure Docker daemon is running before executing `./scripts/start.sh`.
 
 ## Verified Environment
 Tested on Ubuntu 24.04 LTS with Docker Engine 27+ and PostgreSQL 16 Alpine.
+
+## Script Linting
+Run `shellcheck scripts/*.sh tests/*.sh` after modifying any Bash script.
