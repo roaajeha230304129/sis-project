@@ -77,3 +77,12 @@ With the system started and the application image configured in `.env`:
 ```
 
 The stop script preserves the named database volume. To permanently delete the database and all stored records, use `./scripts/reset.sh` and confirm the prompt. This operation is destructive.
+
+## Troubleshooting
+Ensure Docker daemon is running before executing `./scripts/start.sh`.
+
+## Verified Environment
+Tested on Ubuntu 24.04 LTS with Docker Engine 27+ and PostgreSQL 16 Alpine.
+
+## Script Linting
+Run `shellcheck scripts/*.sh tests/*.sh` after modifying any Bash script.
