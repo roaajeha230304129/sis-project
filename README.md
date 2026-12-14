@@ -171,3 +171,6 @@ Never commit the `.env` file containing production database credentials.
 
 ## Database Backup
 You can dump the database anytime using `docker exec sis-postgres pg_dump -U sis_user sis_db > backup.sql`.
+
+## Release Status
+Version `v1.0` is tagged and published on Docker Hub.
