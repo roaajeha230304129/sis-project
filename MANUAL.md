@@ -98,3 +98,6 @@ Run integration tests after starting the Docker services:
 
 ## Exit Codes
 The CLI returns `0` on success and non-zero values on validation or database errors.
+
+### Checking Logs
+Use `docker logs sis-postgres` to inspect PostgreSQL startup logs.
